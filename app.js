@@ -10,7 +10,7 @@
 "use strict";
 
 var EXAM = new Date(2026, 11, 31, 13, 0, 0);     // reporting time on the JE (General) call letter
-var VER = "2cb5a35b90";
+var VER = "b742775e28";
 var BRAND = "CWC Compass";
 
 /* ── helpers ── */
@@ -1031,7 +1031,7 @@ function mockRow(p) {
 }
 V["mocks"] = function () {
   var L = D.papers.filter(function (p) { return p.post === POST || p.prev; }), g = [["new", "New full mocks", "Written for this exam, with fresh questions."], ["prev", "Earlier papers, rebuilt", D.prevNote || ""], ["real", "Real papers", "Questions that were really printed. CWC has never published a full paper, so the full booklets here are from FCI, which also runs government foodgrain stores. FCI questions have four options, yours will have five."], ["bank", "Extra full mocks", "Put together from our bank of checked questions of the same level. If you used our other sites, some will look familiar."]];
-  return '<section class="head"><span class="kicker reveal">' + D.papers.filter(function (p) { return p.group !== "real"; }).length + ' full mocks, ' + D.papers.filter(function (p) { return p.group === "real"; }).length + ' real papers</span><h1 class="page-h reveal">Mocks.</h1>' +
+  return '<section class="head"><span class="kicker reveal">' + D.papers.filter(function (p) { return p.group !== "real"; }).length + ' full mocks</span><h1 class="page-h reveal">Mocks.</h1>' +
       '<p class="lede reveal">The same clocks as the hall: each section has its own time and locks when it ends. A wrong answer costs a quarter mark. No three hours free? Open a mock and sit one section.</p>' + seg() + clockBar(POST) + '</section>' +
     g.map(function (x) { var A = L.filter(function (p) { return p.group === x[0]; }); return A.length ? '<section class="band"><h2 class="sec-h reveal">' + x[1] + '</h2><p class="muted reveal" style="margin-top:8px">' + h(x[2]) + '</p><div class="list" style="margin-top:16px">' + A.map(mockRow).join("") + '</div></section>' : ''; }).join("") +
     ((D.outside || []).length ? '<section class="band"><h2 class="sec-h reveal">Free papers and tests elsewhere</h2><div class="list" style="margin-top:16px">' + D.outside.map(function (x) {

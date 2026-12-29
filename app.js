@@ -10,7 +10,7 @@
 "use strict";
 
 var EXAM = new Date(2026, 11, 31, 13, 0, 0);     // reporting time on the JE (General) call letter
-var VER = "e5a9668208";
+var VER = "c77aa2b79b";
 var BRAND = "CWC Compass";
 
 /* ── helpers ── */
@@ -1078,7 +1078,7 @@ function mockRow(p) {
     '<span class="end">' + (s ? '<b>' + fmtM(s.marks + (ty ? ty.m : 0)) + '</b>of ' + fmtM(s.max + (ty && ty.n ? 30 : 0)) : arr()) + '</span></a></div>';
 }
 V["mocks"] = function () {
-  var L = D.papers.filter(function (p) { return p.post === POST || p.prev; }), g = [["new", "New full mocks", "Written for this exam, with fresh questions."], ["prev", "Earlier papers, rebuilt", D.prevNote || ""], ["fci", "FCI pattern sets", "New questions on the pattern of real FCI papers. Four options, one point each."], ["bank", "Extra full mocks", "Put together from our bank of checked questions of the same level. If you used our other sites, some will look familiar."]];
+  var L = D.papers.filter(function (p) { return p.post === POST || p.prev; }), g = [["new", "New full mocks", "Written for this exam, with fresh questions."], ["prev", "Earlier papers, rebuilt", D.prevNote || ""], ["fci", "Pattern sets", "New questions on the topics of real warehousing and FCI papers. They are not the real questions."], ["bank", "Extra full mocks", "Put together from our bank of checked questions of the same level. If you used our other sites, some will look familiar."]];
   return '<section class="head"><span class="kicker reveal">' + D.papers.filter(function (p) { return p.group !== "real"; }).length + ' full mocks</span><h1 class="page-h reveal">Mocks.</h1>' +
       '<p class="lede reveal">The same clocks as the hall: each section has its own time and locks when it ends. A wrong answer costs a quarter mark. No three hours free? Open a mock and sit one section.</p>' + seg() + clockBar(POST) + '</section>' +
     ((D.real || []).length ? '<section class="band"><h2 class="sec-h reveal">Real papers</h2><p class="muted reveal" style="margin-top:8px">Read the original PDF, mark your answers here, and get your score with the working.</p><div class="hb reveal"><a class="btn key" href="#/real">Open the real papers' + arr() + '</a></div></section>' : '') +

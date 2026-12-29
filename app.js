@@ -10,7 +10,7 @@
 "use strict";
 
 var EXAM = new Date(2026, 11, 31, 13, 0, 0);     // reporting time on the JE (General) call letter
-var VER = "8fede585c9";
+var VER = "457b6849e9";
 var BRAND = "CWC Compass";
 
 /* ── helpers ── */

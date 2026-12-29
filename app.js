@@ -10,7 +10,7 @@
 "use strict";
 
 var EXAM = new Date(2026, 11, 31, 13, 0, 0);     // reporting time on the JE (General) call letter
-var VER = "b742775e28";
+var VER = "e5a9668208";
 var BRAND = "CWC Compass";
 
 /* ── helpers ── */
@@ -997,6 +997,54 @@ V["asked"] = function () {
       return '<h3 class="reveal" style="margin:20px 0 10px">' + h(g.t) + '</h3><div class="note reveal"><ul class="pts">' + g.items.map(function (x) { return '<li>' + h(x.q) + (x.sure === "several" ? ' <span class="tag">several sources</span>' : '') + (x.a ? '<br><b class="ak">' + h(x.a) + '</b>' : '') + '</li>'; }).join("") + '</ul></div>'; }).join("") + '</section>'; }).join("") + foot();
 };
 
+/* ── real papers: the PDF stays where it was published; here are only the answer sheet and our own key ── */
+function realScore(x, a) {
+  var s = { right: 0, wrong: 0, n: 0, by: {} };
+  x.key.forEach(function (q) { if (q.x) return; s.n++; var b = s.by[q.s] = s.by[q.s] || { r: 0, w: 0, n: 0 }, v = a.a[q.l]; b.n++; if (v == null) return; if (v === q.a) { s.right++; b.r++; } else { s.wrong++; b.w++; } });
+  s.marks = s.right - s.wrong * x.neg; return s;
+}
+V["real"] = function (id) {
+  var L = D.real || [], S = ST.real = ST.real || {}, x = L.filter(function (y) { return y.id === id; })[0];
+  if (!id) return '<section class="head"><a class="kicker" href="#/mocks">&#8592; Mocks</a><h1 class="page-h reveal">Real papers.</h1><p class="lede reveal">Papers that were really printed. Open the PDF, start the clock, and tap your answers here. CWC has never published a full paper, so the closest ones are from another warehousing corporation and FCI.</p><p class="memo-note reveal">No official answer key is public for these. The answers were worked out for this site. Where an answer can be argued, the working says so.</p></section>' +
+    '<section class="band"><div class="list">' + L.map(function (y, i) { var a = S[y.id], s = a && a.done ? realScore(y, a) : null;
+      return '<a class="item reveal' + (s ? ' done' : '') + '" href="#/real/' + y.id + '" style="grid-template-columns:28px minmax(0,1fr) auto"><span class="num">' + (i + 1) + '</span><span><span class="t">' + h(y.label) + '</span><span class="d">' + h(y.sub) + ', ' + y.mins + ' min' + (a && a.t && !a.done ? ' · in progress' : '') + '</span></span><span class="end">' + (s ? '<b>' + fmtM(s.marks) + '</b>of ' + s.n : arr()) + '</span></a>'; }).join("") + '</div></section>' + foot();
+  if (!x) return blank();
+  var host = document.createElement("div"), a = S[id] = S[id] || { a: {} };
+  function draw() {
+    var s = a.done ? realScore(x, a) : null;
+    host.innerHTML = '<section class="head"><a class="kicker" href="#/real">&#8592; Real papers</a><h1 class="page-h">' + h(x.label) + '</h1><p class="lede">' + h(x.note) + '</p>' + (x.warn ? '<p class="memo-note">' + h(x.warn) + '</p>' : '') +
+      '<p class="muted" style="margin-top:12px">File on the laptop: ' + h(x.file) + '. ' + (x.neg ? 'A wrong answer costs a quarter mark.' : 'The real paper had no negative marks, so none here.') + '</p>' +
+      '<div class="hb"><a class="btn quiet" href="' + h(x.url) + '" target="_blank" rel="noopener">Open the PDF' + arr() + '</a>' + (a.t || a.done ? '' : '<button class="btn key" data-ra="start">Start the clock, ' + x.mins + ' min</button>') + '</div></section>' +
+      (s ? '<section class="band"><h2 class="sec-h">' + fmtM(s.marks) + ' of ' + s.n + '</h2><p class="muted" style="margin-top:8px">' + s.right + ' right, ' + s.wrong + ' wrong, ' + (s.n - s.right - s.wrong) + ' left.</p><ul class="pts" style="margin-top:12px">' + Object.keys(s.by).map(function (k) { var b = s.by[k]; return '<li>' + TN[k] + ': ' + b.r + ' right, ' + b.w + ' wrong, of ' + b.n + '</li>'; }).join("") + '</ul><div class="hb"><button class="btn quiet" data-ra="again">Clear and sit again</button></div></section>' : '') +
+      '<section class="band"><div class="rs-bar"><b data-rt></b><span data-rn></span>' + (a.done ? '' : '<button class="btn key sm" data-ra="done">Submit and check</button>') + '</div><ol class="rs">' + x.key.map(function (q) {
+        var v = a.a[q.l];
+        return '<li><b class="rs-n">' + h(q.l) + '</b>' + (q.x ? '<span class="rs-x">Not scored</span>' : '<span class="rs-o" role="group" aria-label="Question ' + h(q.l) + '">' + [0, 1, 2, 3, 4].slice(0, x.opts).map(function (k) {
+          return '<button data-rq="' + h(q.l) + '" data-rk="' + k + '" aria-pressed="' + (v === k) + '"' + (a.done ? ' disabled class="' + (k === q.a ? 'ok' : v === k ? 'no' : '') + '"' : '') + '>' + (id === "pswc" ? "abcd"[k] : k + 1) + '</button>'; }).join("") + '</span>' + (a.done ? '<p>' + h(q.e).replace(/\n/g, "<br>") + '</p>' : '')) + '</li>'; }).join("") + '</ol></section>' + foot();
+    tick();
+  }
+  function tick() {
+    var t = el("[data-rt]", host), n = Object.keys(a.a).length; if (!t) return;
+    var tp = el(".top"); t.parentNode.style.top = (tp ? tp.offsetHeight : 0) + "px";
+    el("[data-rn]", host).textContent = n + " of " + x.key.filter(function (q) { return !q.x; }).length + " marked";
+    if (a.done) { t.textContent = "Checked"; return; }
+    if (!a.t) { t.textContent = x.mins + ":00"; return; }
+    var r = a.t + x.mins * 60000 - Date.now(); t.textContent = r > 0 ? mmss(r / 1000) : "Time is up"; t.classList.toggle("low", r < 300000);
+  }
+  host.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rq],[data-ra]"); if (!b) return;
+    if (b.dataset.rq) {
+      if (a.done) return; var k = +b.dataset.rk; if (a.a[b.dataset.rq] === k) delete a.a[b.dataset.rq]; else a.a[b.dataset.rq] = k;
+      els("button", b.parentNode).forEach(function (y) { y.setAttribute("aria-pressed", String(a.a[b.dataset.rq] === +y.dataset.rk)); }); save(); tick(); return;
+    }
+    if (b.dataset.ra === "start") a.t = Date.now();
+    else if (b.dataset.ra === "done") { if (!confirm("Submit and see the answers?")) return; a.done = 1; }
+    else if (b.dataset.ra === "again") { if (!confirm("Clear your answers for this paper?")) return; a = S[id] = { a: {} }; }
+    save(); draw(); window.scrollTo(0, 0);
+  });
+  var born = Date.now(), T = setInterval(function () { if (!document.body.contains(host) && Date.now() - born > 1500) return clearInterval(T); if (a.t && !a.done) tick(); }, 1000);
+  draw(); return host;
+};
+
 /* ── error log ── */
 V["errors"] = function (run) {
   var list = errList();
@@ -1030,9 +1078,10 @@ function mockRow(p) {
     '<span class="end">' + (s ? '<b>' + fmtM(s.marks + (ty ? ty.m : 0)) + '</b>of ' + fmtM(s.max + (ty && ty.n ? 30 : 0)) : arr()) + '</span></a></div>';
 }
 V["mocks"] = function () {
-  var L = D.papers.filter(function (p) { return p.post === POST || p.prev; }), g = [["new", "New full mocks", "Written for this exam, with fresh questions."], ["prev", "Earlier papers, rebuilt", D.prevNote || ""], ["real", "Real papers", "Questions that were really printed. CWC has never published a full paper, so the full booklets here are from FCI, which also runs government foodgrain stores. FCI questions have four options, yours will have five."], ["bank", "Extra full mocks", "Put together from our bank of checked questions of the same level. If you used our other sites, some will look familiar."]];
+  var L = D.papers.filter(function (p) { return p.post === POST || p.prev; }), g = [["new", "New full mocks", "Written for this exam, with fresh questions."], ["prev", "Earlier papers, rebuilt", D.prevNote || ""], ["fci", "FCI pattern sets", "New questions on the pattern of real FCI papers. Four options, one point each."], ["bank", "Extra full mocks", "Put together from our bank of checked questions of the same level. If you used our other sites, some will look familiar."]];
   return '<section class="head"><span class="kicker reveal">' + D.papers.filter(function (p) { return p.group !== "real"; }).length + ' full mocks</span><h1 class="page-h reveal">Mocks.</h1>' +
       '<p class="lede reveal">The same clocks as the hall: each section has its own time and locks when it ends. A wrong answer costs a quarter mark. No three hours free? Open a mock and sit one section.</p>' + seg() + clockBar(POST) + '</section>' +
+    ((D.real || []).length ? '<section class="band"><h2 class="sec-h reveal">Real papers</h2><p class="muted reveal" style="margin-top:8px">Read the original PDF, mark your answers here, and get your score with the working.</p><div class="hb reveal"><a class="btn key" href="#/real">Open the real papers' + arr() + '</a></div></section>' : '') +
     g.map(function (x) { var A = L.filter(function (p) { return p.group === x[0]; }); return A.length ? '<section class="band"><h2 class="sec-h reveal">' + x[1] + '</h2><p class="muted reveal" style="margin-top:8px">' + h(x[2]) + '</p><div class="list" style="margin-top:16px">' + A.map(mockRow).join("") + '</div></section>' : ''; }).join("") +
     ((D.outside || []).length ? '<section class="band"><h2 class="sec-h reveal">Free papers and tests elsewhere</h2><div class="list" style="margin-top:16px">' + D.outside.map(function (x) {
       return '<a class="item reveal" href="' + h(x.url) + '" target="_blank" rel="noopener" style="grid-template-columns:minmax(0,1fr) auto"><span><span class="t">' + h(x.t) + '</span><span class="d">' + h(x.d) + '</span></span><span class="end">' + arr() + '</span></a>'; }).join("") + '</div></section>' : '') + foot();
@@ -1280,11 +1329,12 @@ function route() {
   else if (p[0] === "practice") { key = "practice"; args = [p[1], p[2]]; }
   else if (p[0] === "learn") { key = "learn"; args = [p[1], p[2]]; }
   else if (p[0] === "book") { key = "book"; args = [p[1], p[2]]; }
+  else if (p[0] === "real") { key = "real"; args = [p[1]]; }
   else if (p[0] === "errors") { key = "errors"; args = [p[1] === "run"]; }
   else if (/^(short|write)$/.test(p[0])) { key = p[0]; args = [p[1]]; }
   else if (V[p[0]]) key = p[0];
   else key = "404";
-  var TITLES = { "": "Home", plan: "The plan", easy: "Easy meanings", learn: "Learn", practice: "Practice", book: "From your books", errors: "Error log", mocks: "Mocks", mock: "Mock", mockrun: "Mock in progress", mockresult: "Mock result", mockreview: "Mock review", mockpaper: "Question paper with answers", exam: "Pattern and syllabus", short: "Short notes", write: "Typed answers", wset: "Typed paper", day: "Full exam day", asked: "What CWC asked", facts: "Facts to quote", interview: "Interview questions", target: "Cut-off and target", lastday: "Last-day sheet", videos: "Videos", progress: "Progress", more: "More", sources: "Sources" };
+  var TITLES = { "": "Home", plan: "The plan", easy: "Easy meanings", learn: "Learn", practice: "Practice", book: "From your books", real: "Real papers", errors: "Error log", mocks: "Mocks", mock: "Mock", mockrun: "Mock in progress", mockresult: "Mock result", mockreview: "Mock review", mockpaper: "Question paper with answers", exam: "Pattern and syllabus", short: "Short notes", write: "Typed answers", wset: "Typed paper", day: "Full exam day", asked: "What CWC asked", facts: "Facts to quote", interview: "Interview questions", target: "Cut-off and target", lastday: "Last-day sheet", videos: "Videos", progress: "Progress", more: "More", sources: "Sources" };
   document.title = (TITLES[key] ? TITLES[key] + " · " : "") + BRAND;
   var out;
   try { out = V[key] ? V[key].apply(null, args) : blank(); } catch (err) { console.error(err); out = blank("Something went wrong drawing this page."); }
@@ -1294,7 +1344,7 @@ function route() {
   if (typeof out === "string") { var d = document.createElement("div"); d.innerHTML = out; while (d.firstChild) main.appendChild(d.firstChild); } else main.appendChild(out);
   asideEl.innerHTML = asideHTML; shell.classList.toggle("has-aside", !!asideHTML);
   if (typeof out !== "string" && out.__drawPads) out.__drawPads();
-  var r = p[0] === "mock" ? "mocks" : /^(facts|interview)$/.test(p[0]) ? "write" : (p[0] || "");
+  var r = /^(mock|real)$/.test(p[0]) ? "mocks" : /^(facts|interview)$/.test(p[0]) ? "write" : (p[0] || "");
   els("[data-r]").forEach(function (a) { a.classList.toggle("on", a.dataset.r === r); });
   if (key !== "learn") learnSec = "";
   var studying = key === "learn" && args[1];

@@ -178,3 +178,14 @@ textarea { font-family: inherit; }
 .bkl li{padding:9px 0;border-bottom:1px solid var(--paper-2);color:var(--ink-2)}
 .bkl b{color:var(--ink);font-weight:600}
 .bkl li::marker{color:var(--faint);font-size:.85em}
+
+.rs-bar{position:sticky;top:0;z-index:3;display:flex;gap:14px;align-items:center;padding:10px 0;background:var(--paper);border-bottom:1px solid var(--paper-2)}
+.rs-bar span{flex:1;color:var(--ink-2);font-size:.92em}.rs-bar .low{color:#c0392b}
+.rs{list-style:none;margin:0;padding:0}
+.rs li{display:grid;grid-template-columns:2.8em minmax(0,1fr);gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--paper-2)}
+.rs-n{font-variant-numeric:tabular-nums}.rs-x{color:var(--faint);min-height:32px;display:flex;align-items:center}
+.rs-o{display:flex;gap:8px}
+.rs-o button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--faint);background:none;color:var(--ink);font:inherit;cursor:pointer}
+.rs-o button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.rs-o button.ok{background:#1e8449;border-color:#1e8449;color:#fff;opacity:1}.rs-o button.no{background:#c0392b;border-color:#c0392b;color:#fff;opacity:1}
+.rs li p{grid-column:2;margin:2px 0 6px;color:var(--ink-2);line-height:1.5;max-width:66ch}

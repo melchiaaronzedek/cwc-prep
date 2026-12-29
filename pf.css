@@ -174,3 +174,7 @@ textarea { font-family: inherit; }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:#3a3a3c;border-color:#5a5a5e;color:#fff}}
 
 .ak{font-weight:600;color:var(--ink,inherit)}
+.bkl{margin:22px 0 0;padding-left:2.6em;max-width:70ch;line-height:1.55}
+.bkl li{padding:9px 0;border-bottom:1px solid var(--paper-2);color:var(--ink-2)}
+.bkl b{color:var(--ink);font-weight:600}
+.bkl li::marker{color:var(--faint);font-size:.85em}

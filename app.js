@@ -10,7 +10,7 @@
 "use strict";
 
 var EXAM = new Date(2026, 11, 31, 13, 0, 0);     // reporting time on the JE (General) call letter
-var VER = "08d8c9ba50";
+var VER = "6706aa711d";
 var BRAND = "CWC Compass";
 
 /* ── helpers ── */
@@ -99,7 +99,7 @@ function statOf(qs) {
   qs.forEach(function (q) { var v = ST.prac[q.id]; if (v != null) { done++; if (v === q.a) right++; } });
   return { n: qs.length, done: done, right: right, acc: done ? Math.round(right / done * 100) : null };
 }
-function totals() { return statOf(D.qs); }
+function totals() { return statOf(D.qs.filter(function (q) { return q.kind !== "book"; })); }
 function tkey(sk, t) { return sk + "|" + t; }
 function learned(sk, t) { return !!ST.learn[tkey(sk, t)]; }
 function nTopics() { return D.secs.reduce(function (a, s) { return a + s.topics.length; }, 0); }
@@ -828,9 +828,10 @@ V["practice"] = function (sk, topic) {
         return s.n ? '<a class="item reveal" href="' + pracHref(sk, t.n) + '"><span class="num">' + s.n + '</span><span><span class="t">' + h(t.n) + '</span><span class="d">' + s.done + ' of ' + s.n + ' attempted</span></span><span class="end">' + (s.acc != null ? '<b>' + s.acc + '%</b>' : '') + '</span></a>' : '';
       }).join("") + '</div>' + foot();
   }
-  return '<section class="head"><span class="kicker reveal">' + D.qs.filter(function (q) { return q.kind !== "mock"; }).length.toLocaleString("en-IN") + ' questions</span>' +
+  return '<section class="head"><span class="kicker reveal">' + D.qs.filter(function (q) { return q.kind !== "mock" && q.kind !== "book"; }).length.toLocaleString("en-IN") + ' questions</span>' +
       '<h1 class="page-h reveal">Practice.</h1><p class="lede reveal">Untimed, with the answer and its reason shown as soon as you pick. Wrong answers go to the error log. Questions from mocks are kept out of here so the mocks stay fresh.</p>' +
       '<div class="reveal hb"><a class="btn key" href="#/practice/tG/*">General Awareness run' + arr() + '</a><a class="btn quiet" href="#/errors">Error log' + arr() + '</a></div></section>' +
+    (bookSets().length ? '<div class="list reveal"><a class="item" href="#/book" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><span><span class="t">From your books</span><span class="d">' + bookQs().length.toLocaleString("en-IN") + ' questions: current affairs by month, calendar and clocks</span></span><span class="end">' + arr() + '</span></a></div>' : '') +
     [["", "By subject"]].map(function (pp) {
       return '<section class="band"><h2 class="sec-h reveal">' + pp[1] + '</h2><div class="tgrid" style="margin-top:18px">' + D.secs.filter(function (x) { return x.k !== "D"; }).map(function (x) {
         var s = statOf(secQs(x.k));
@@ -838,6 +839,46 @@ V["practice"] = function (sk, topic) {
           '<span class="tc-t">' + h(x.name) + '</span><span class="tc-bar"><i style="--p:' + (s.n ? Math.max(0.04, s.done / s.n) : 0) + '"></i></span><span class="tc-d">' + s.done + ' done</span></a>';
       }).join("") + '</div></section>';
     }).join("") + foot();
+};
+
+/* ── questions from the owner's own books ── */
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+function bookQs(t) { return D.qs.filter(function (q) { return q.kind === "book" && (!t || q.t === t); }); }
+function bookSets() {
+  var M = ["November", "October", "September", "August", "July", "June", "May", "April", "March", "February", "January", "Calendar", "Clocks"], n = {};
+  bookQs().forEach(function (q) { n[q.t] = 1; });
+  return M.filter(function (m) { return n[m]; });
+}
+V["book"] = function (t, mode) {
+  var S = bookSets(); if (!S.length) return blank("Nothing here yet.");
+  var maths = function (m) { return m === "Calendar" || m === "Clocks"; };
+  if (t === "mix" || (t && mode === "quiz")) {
+    if (t !== "mix" && S.indexOf(t) < 0) return blank();
+    var qs = t === "mix" ? shuffle(bookQs().filter(function (q) { return !maths(q.t) && ST.prac[q.id] == null; })).slice(0, 25) : bookQs(t);
+    if (!qs.length) return blank("You have done every question here.");
+    var back = t === "mix" ? "#/book" : "#/book/" + t;
+    var host = quiz({ qs: qs, back: back, backLabel: "From your books", head: '<h1 class="page-h" style="font-size:clamp(24px,3vw,32px);margin:8px 0 0">' + (t === "mix" ? "25 mixed questions" : h(t)) + '</h1>',
+      get: function (k) { var v = ST.prac[qs[k].id]; return v == null ? null : v; },
+      set: function (k, v) { ST.prac[qs[k].id] = v; logAnswer(qs[k], v); save(); },
+      startAt: function () { for (var k = 0; k < qs.length; k++) if (ST.prac[qs[k].id] == null) return k; return 0; },
+      done: function () { location.hash = back; } });
+    setAside(host.__pads()); return host;
+  }
+  if (t) {
+    if (S.indexOf(t) < 0) return blank();
+    var L = bookQs(t), s = statOf(L), R = (D.bookRules || {})[t], F = (D.bookFacts || []).filter(function (x) { return x.m === t; });
+    return '<section class="head"><a class="kicker" href="#/book">&#8592; From your books</a><h1 class="page-h reveal">' + h(t) + (maths(t) ? "" : " 2026") + '.</h1><p class="lede reveal">' + (maths(t) ? "Learn the rules, then try the questions." : "Cover the bold answer, say it aloud, then check. Reading once through is faster than the quiz.") + '</p>' +
+        '<div class="reveal hb"><a class="btn key" href="#/book/' + t + '/quiz">' + (s.done ? "Carry on, " + s.done + " of " + s.n + " done" : "Quiz, " + s.n + " questions") + arr() + '</a></div></section>' +
+      (R ? '<div class="note reveal"><h3>Rules</h3><ul class="pts">' + R.map(function (x) { return '<li>' + h(x) + '</li>'; }).join("") + '</ul></div>' : "") +
+      (maths(t) ? "" : '<ol class="bkl">' + L.map(function (q) { return '<li>' + h(q.q) + ' <b>' + h(q.o[q.a]) + '</b></li>'; }).join("") + '</ol>' +
+        (F.length ? '<section class="band"><h2 class="sec-h">Headlines</h2><ol class="bkl">' + F.map(function (x) { return '<li>' + h(x.q) + '. <b>' + h(x.a) + '</b></li>'; }).join("") + '</ol></section>' : "")) + foot();
+  }
+  return '<section class="head"><span class="kicker reveal">' + bookQs().length.toLocaleString("en-IN") + ' questions</span><h1 class="page-h reveal">From your books.</h1>' +
+      '<p class="lede reveal">Current affairs from January to November, then calendar and clocks. Start with the newest months.</p>' +
+      '<div class="reveal hb"><a class="btn key" href="#/book/mix">25 mixed questions' + arr() + '</a></div></section>' +
+    '<div class="list">' + S.map(function (m) { var s = statOf(bookQs(m));
+      return '<a class="item reveal" href="#/book/' + m + '"><span class="num">' + s.n + '</span><span><span class="t">' + m + '</span><span class="d">' + s.done + ' of ' + s.n + ' done</span></span><span class="end">' + (s.acc != null ? '<b>' + s.acc + '%</b>' : '') + '</span></a>'; }).join("") + '</div>' +
+    '<div class="note reveal" style="margin-top:22px"><h3>Before you trust an answer</h3><ul class="pts"><li>These are the book\'s answers. Only some have been checked against other sources.</li><li>Each fact was true in its own month. The repo rate, forecasts and office holders may have changed since. The site\'s own current affairs notes are newer and win.</li><li>December is not in the book. Read it in the current affairs notes.</li></ul></div>' + foot();
 };
 
 /* ── the short-notes book, section by section ── */
@@ -973,7 +1014,7 @@ V["errors"] = function (run) {
   return '<section class="head"><span class="kicker reveal">Clears after two right in a row</span><h1 class="page-h reveal">Error log.</h1>' +
       '<p class="lede reveal">' + (list.length ? list.length + ' question' + (list.length === 1 ? '' : 's') + ' you have got wrong and not yet got right twice.' : 'Empty. Every miss from a mock or practice lands here automatically.') + '</p>' +
       (list.length ? '<div class="reveal" style="margin-top:24px"><a class="btn key" href="#/errors/run">Work through all ' + list.length + arr() + '</a></div>' : '') + '</section>' +
-    D.secs.filter(function (x) { return by[x.k]; }).map(function (x) {
+    D.secs.concat([{ k: "B", short: "From your books" }]).filter(function (x) { return by[x.k]; }).map(function (x) {
       return '<section class="band"><h2 class="sec-h reveal">' + h(x.short) + ' · ' + by[x.k].length + '</h2><div class="list" style="margin-top:18px">' + by[x.k].slice(0, 40).map(function (e) {
         return '<div class="item reveal" style="grid-template-columns:38px minmax(0,1fr) auto"><span class="num">' + e.e.w + '×</span><span><span class="t">' + h(e.q.q.length > 150 ? e.q.q.slice(0, 150) + '…' : e.q.q) + '</span>' +
           '<span class="d">' + h(e.q.t || "") + (e.q.src ? ' · ' + h(e.q.src) : '') + ' · answer ' + "ABCDE"[e.q.a] + ': ' + h(e.q.o[e.q.a]) + '</span></span><span class="end">' + (e.e.ok ? e.e.ok + ' of 2' : '') + '</span></div>';
@@ -1198,7 +1239,7 @@ V["easy"] = function () {
 
 /* ── more ── */
 V["more"] = function () {
-  var L = [["#/exam", "Pattern, checklist and syllabus", "Both posts side by side, what to carry, how the screen works"], ["#/lastday", "Last-day sheet", "Every topic on one page"], ["#/plan", "The two-day plan", "Hour by hour to the exam"], ["#/target", "Cut-off and target", "What SC candidates needed and what to aim for"], ["#/practice", "Practice", "Questions by topic, with reasons"], ["#/short", "Short notes", "One sheet a topic"], ["#/asked", "What CWC asked", "Earlier exams, from candidates' memory"], ["#/errors", "Error log", (errList().length || "No") + " questions to clear"]]
+  var L = [["#/exam", "Pattern, checklist and syllabus", "Both posts side by side, what to carry, how the screen works"], ["#/lastday", "Last-day sheet", "Every topic on one page"], ["#/plan", "The two-day plan", "Hour by hour to the exam"], ["#/target", "Cut-off and target", "What SC candidates needed and what to aim for"], ["#/practice", "Practice", "Questions by topic, with reasons"], ["#/book", "From your books", "Current affairs by month, calendar and clocks"], ["#/short", "Short notes", "One sheet a topic"], ["#/asked", "What CWC asked", "Earlier exams, from candidates' memory"], ["#/errors", "Error log", (errList().length || "No") + " questions to clear"]]
     .concat((D.efacts || []).length ? [["#/facts", "Facts to quote", "Checked numbers for essays"]] : [], (D.interview || []).length ? [["#/interview", "Interview questions", "Assistant Manager only, for January"]] : [], [["#/progress", "Progress", "Mock scores and accuracy by subject"], ["#/sources", "Sources", "Where the facts come from"]]);
   return '<section class="head"><h1 class="page-h reveal">More.</h1></section><div class="list reveal">' + L.map(function (x) {
     return '<a class="item" href="' + x[0] + '" style="grid-template-columns:minmax(0,1fr) auto;align-items:center"><span><span class="t">' + h(x[1]) + '</span><span class="d">' + h(x[2]) + '</span></span><span class="end">' + arr() + '</span></a>';
@@ -1238,11 +1279,12 @@ function route() {
   }
   else if (p[0] === "practice") { key = "practice"; args = [p[1], p[2]]; }
   else if (p[0] === "learn") { key = "learn"; args = [p[1], p[2]]; }
+  else if (p[0] === "book") { key = "book"; args = [p[1], p[2]]; }
   else if (p[0] === "errors") { key = "errors"; args = [p[1] === "run"]; }
   else if (/^(short|write)$/.test(p[0])) { key = p[0]; args = [p[1]]; }
   else if (V[p[0]]) key = p[0];
   else key = "404";
-  var TITLES = { "": "Home", plan: "The plan", easy: "Easy meanings", learn: "Learn", practice: "Practice", errors: "Error log", mocks: "Mocks", mock: "Mock", mockrun: "Mock in progress", mockresult: "Mock result", mockreview: "Mock review", mockpaper: "Question paper with answers", exam: "Pattern and syllabus", short: "Short notes", write: "Typed answers", wset: "Typed paper", day: "Full exam day", asked: "What CWC asked", facts: "Facts to quote", interview: "Interview questions", target: "Cut-off and target", lastday: "Last-day sheet", videos: "Videos", progress: "Progress", more: "More", sources: "Sources" };
+  var TITLES = { "": "Home", plan: "The plan", easy: "Easy meanings", learn: "Learn", practice: "Practice", book: "From your books", errors: "Error log", mocks: "Mocks", mock: "Mock", mockrun: "Mock in progress", mockresult: "Mock result", mockreview: "Mock review", mockpaper: "Question paper with answers", exam: "Pattern and syllabus", short: "Short notes", write: "Typed answers", wset: "Typed paper", day: "Full exam day", asked: "What CWC asked", facts: "Facts to quote", interview: "Interview questions", target: "Cut-off and target", lastday: "Last-day sheet", videos: "Videos", progress: "Progress", more: "More", sources: "Sources" };
   document.title = (TITLES[key] ? TITLES[key] + " · " : "") + BRAND;
   var out;
   try { out = V[key] ? V[key].apply(null, args) : blank(); } catch (err) { console.error(err); out = blank("Something went wrong drawing this page."); }

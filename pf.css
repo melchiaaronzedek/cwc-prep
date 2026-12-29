@@ -172,3 +172,5 @@ textarea { font-family: inherit; }
 .task a,.task a:hover{border-bottom:0;box-shadow:none;background-image:none}
 :root[data-theme="dark"] .seg button[aria-pressed="true"]{background:#3a3a3c;border-color:#5a5a5e;color:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:#3a3a3c;border-color:#5a5a5e;color:#fff}}
+
+.ak{font-weight:600;color:var(--ink,inherit)}

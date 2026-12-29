@@ -10,7 +10,7 @@
 "use strict";
 
 var EXAM = new Date(2026, 11, 31, 13, 0, 0);     // reporting time on the JE (General) call letter
-var VER = "c77aa2b79b";
+var VER = "8fede585c9";
 var BRAND = "CWC Compass";
 
 /* ── helpers ── */
@@ -74,7 +74,6 @@ function paperOf(q) {
 /* ── sections and marks ── */
 function SECS() { return D.secs; }
 function secOf(k) { return D.secs.filter(function (s) { return s.k === k; })[0] || { k: k, name: k, short: k, tone: "q", topics: [] }; }
-function secsOf(pp) { return D.secs.filter(function (s) { return pp === "pre" ? !!s.pre : pp === "mainsonly" ? !s.pre : !!(s.mains || s.desc); }); }
 /* CWC: 1 mark each, a quarter off for a wrong answer */
 function plusOf(q, kind) { return q.m || 1; }
 function minusOf(q, kind) { return plusOf(q, kind) / 4; }
@@ -694,8 +693,8 @@ V["learn"] = function (sk, topic) {
   if (sk && topic) return topicPage(sk, decodeURIComponent(topic));
   if (sk) { learnSec = sk; }
   var nl = nLearned(), nt = nTopics();
-  function paperBand(pp, title) {
-    return secsOf(pp).map(function (x) {
+  function topicBands() {
+    return D.secs.map(function (x) {
       var done = x.topics.filter(function (t) { return learned(x.k, t.n); }).length;
       return '<section class="band lsec t-' + x.tone + '" id="sec-' + x.k + '"><div class="band-h"><h2 class="sec-h reveal"><i class="sdot"></i>' + h(x.name) + '</h2>' +
         '<span class="muted reveal">' + GRPN[x.grp] + ' · ' + done + ' of ' + x.topics.length + ' read</span></div>' +
@@ -707,7 +706,7 @@ V["learn"] = function (sk, topic) {
               (learned(x.k, t.n) ? '<span class="tag key">Read</span>' : asked ? '<span class="tag">Asked ×' + asked + '</span>' : '') + '</span>' +
             '<span class="tc-t">' + h(t.n) + (uq ? ' <span class="pyq y26" title="Asked in CWC papers">CWC · ' + uq + '</span>' : '') + '</span>' +
             '<span class="tc-bar"><i style="--p:' + (st.n ? Math.max(0.04, st.done / st.n) : 0) + '"></i></span>' +
-            '<span class="tc-d">' + st.n + ' question' + (st.n === 1 ? '' : 's') + (st.done ? ' · ' + st.done + ' done' : '') + '</span></a>';
+            '<span class="tc-d">' + (x.k === "D" && !st.n ? 'Practise under Write' : st.n + ' question' + (st.n === 1 ? '' : 's')) + (st.done ? ' · ' + st.done + ' done' : '') + '</span></a>';
         }).join("") + '</div></section>';
     }).join("");
   }
@@ -717,13 +716,13 @@ V["learn"] = function (sk, topic) {
     '<div class="stiles">' + D.secs.map(function (x) {
       var done = x.topics.filter(function (t) { return learned(x.k, t.n); }).length;
       return '<button class="stile t-' + x.tone + (learnSec === x.k ? ' on' : '') + ' reveal" data-fsec="' + x.k + '"><span class="st-k">' + h(x.short) + '</span><b>' + done + '<small> / ' + x.topics.length + '</small></b>' +
-        '<span class="st-d">' + GRPN[x.grp] + ' · ' + secQs(x.k).length + ' questions</span><span class="st-bar"><i style="--p:' + (x.topics.length ? done / x.topics.length : 0) + '"></i></span></button>';
+        '<span class="st-d">' + GRPN[x.grp] + ' · ' + (x.k === "D" ? 'essay and letter' : secQs(x.k).length + ' questions') + '</span><span class="st-bar"><i style="--p:' + (x.topics.length ? done / x.topics.length : 0) + '"></i></span></button>';
     }).join("") + '</div>' +
     '<div class="finder reveal" id="finder"><label class="fsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>' +
       '<input id="tq" type="search" placeholder="Find a topic: syllogism, WDRA, DI…" autocomplete="off" aria-label="Find a topic"></label>' +
       '<div class="chips" role="tablist">' + [["", "All"], ["tR", "Reasoning"], ["tQ", "Quant"], ["tE", "English"], ["tG", "GA"], ["tD", "Typed"]].map(function (c) { return '<button class="chip' + (c[0] === learnSec ? ' on' : '') + '" data-fsec="' + c[0] + '">' + c[1] + '</button>'; }).join("") + '</div></div>' +
     '<p class="muted fempty" id="fempty" hidden>No topic matches. Try a shorter word.</p>' +
-    paperBand("pre", "") + foot();
+    topicBands() + foot();
 };
 function applyFinder() {
   var q = ((el("#tq") || {}).value || "").trim().toLowerCase(), any = false;
